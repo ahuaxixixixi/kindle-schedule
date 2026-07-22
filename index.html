@@ -14,6 +14,17 @@
       background: #fff;
       color: #000;
       line-height: 1.35;
+      overflow: hidden;
+    }
+    .rotate-root {
+      position: absolute;
+      top: 0;
+      background: #fff;
+      -webkit-transform: rotate(90deg);
+      transform: rotate(90deg);
+      -webkit-transform-origin: 0 0;
+      transform-origin: 0 0;
+      overflow-y: auto;
     }
     button, input, textarea { font: inherit; color: inherit; }
     button { background: #fff; border: 2px solid #000; border-radius: 0; }
@@ -39,29 +50,37 @@
       font-size: 21px;
     }
     .summary span:last-child { float: right; }
-    .schedule { border-top: 2px solid #000; }
+    .schedule { border-top: 3px solid #000; }
+    .schedule-head { display: table; width: 100%; border-bottom: 3px solid #000; font-size: 25px; font-weight: 700; }
+    .schedule-head span { display: table-cell; padding: 8px 12px; text-align: center; border-right: 2px solid #000; }
+    .schedule-head span:last-child { border-right: 0; }
+    .schedule-head .head-time { width: 17%; }
+    .schedule-head .head-goal { width: 31%; }
     .item {
       display: table;
       width: 100%;
-      min-height: 82px;
+      min-height: 94px;
       border-bottom: 2px solid #000;
     }
     .item.current { border: 4px solid #000; margin-top: -2px; }
     .time {
       display: table-cell;
-      width: 125px;
+      width: 17%;
       text-align: center;
       vertical-align: middle;
       padding: 10px 8px;
       border-right: 2px solid #000;
-      font-size: 28px;
+      font-size: 34px;
       font-weight: 700;
     }
     .time-date { display: block; margin-bottom: 3px; font-size: 19px; }
     .time-clock { display: block; }
-    .content { display: table-cell; vertical-align: middle; padding: 10px 14px; }
-    .title { font-size: 30px; font-weight: 700; }
-    .meta { margin-top: 4px; font-size: 20px; }
+    .goal { display: table-cell; width: 31%; vertical-align: middle; padding: 12px 16px; border-right: 2px solid #000; }
+    .tasks { display: table-cell; vertical-align: middle; padding: 8px 14px; }
+    .title { font-size: 34px; font-weight: 700; }
+    .todo { display: block; width: 100%; min-height: 42px; padding: 4px 2px; border: 0; text-align: left; font-size: 27px; background: #fff; }
+    .todo.done { text-decoration: line-through; }
+    .todo-mark { display: inline-block; width: 34px; font-weight: 700; }
     .empty { padding: 45px 12px; text-align: center; font-size: 27px; border-bottom: 2px solid #000; }
     .week-day { margin: 20px 0 8px; padding-bottom: 5px; border-bottom: 4px solid #000; font-size: 29px; font-weight: 700; }
     .footer {
@@ -108,10 +127,10 @@
       .toolbar button { min-width: 88px; margin-top: 5px; }
       .summary { font-size: 17px; }
       .time { width: 78px; }
-      .time { font-size: 22px; }
+      .time { font-size: 27px; }
       .time-date { font-size: 16px; }
-      .title { font-size: 24px; }
-      .meta { font-size: 17px; }
+      .title { font-size: 27px; }
+      .todo { font-size: 22px; }
       .footer { display: block; }
       .saved-item strong { width: 90px; }
     }
@@ -123,6 +142,7 @@
   </style>
 </head>
 <body>
+  <div id="rotateRoot" class="rotate-root">
   <main class="page">
     <header class="topbar">
       <div>
@@ -171,7 +191,7 @@
         <input id="goalInput" type="text" placeholder="例如：完成论文初稿" required>
       </label>
       <label class="field">具体任务
-        <textarea id="taskInput" placeholder="写下需要完成的具体事项"></textarea>
+        <textarea id="taskInput" placeholder="每行填写一项具体安排"></textarea>
       </label>
     <div id="editorError" class="error" role="alert"></div>
     <div class="saved-title">已有日程</div>
@@ -181,6 +201,7 @@
       <button id="saveButton" type="button">添加日程</button>
     </div>
   </section>
+  </div>
 
   <script>
     (function () {
@@ -228,6 +249,15 @@
         saveButton: document.getElementById("saveButton")
       };
 
+      function applyRotation() {
+        var root = document.getElementById("rotateRoot");
+        var screenWidth = window.innerWidth || document.documentElement.clientWidth;
+        var screenHeight = window.innerHeight || document.documentElement.clientHeight;
+        root.style.left = screenWidth + "px";
+        root.style.width = screenHeight + "px";
+        root.style.height = screenWidth + "px";
+      }
+
       function pad(number) { return number < 10 ? "0" + number : String(number); }
       function localDate(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
       function escapeHtml(text) {
@@ -245,13 +275,24 @@
         });
         return items;
       }
+      function normalizeItems(items) {
+        items.forEach(function (item) {
+          if (!item.todos) {
+            var source = item.note || "";
+            item.todos = source ? source.split(/\r?\n/).filter(function (line) { return line.trim(); }).map(function (line) {
+              return { text: line.trim(), done: false };
+            }) : [];
+          }
+        });
+        return items;
+      }
       function getItems() {
         var saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
-          try { return JSON.parse(saved); } catch (error) { return []; }
+          try { return normalizeItems(JSON.parse(saved)); } catch (error) { return []; }
         }
         var oldSaved = localStorage.getItem(OLD_STORAGE_KEY);
-        var items = oldSaved ? parseOldSource(oldSaved) : defaultItems;
+        var items = normalizeItems(oldSaved ? parseOldSource(oldSaved) : defaultItems);
         saveItems(items);
         return items;
       }
@@ -259,14 +300,18 @@
         items.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
       }
-      function itemMarkup(item, current, showDate) {
+      function itemMarkup(item, current, showDate, itemIndex) {
         var timeHtml = showDate
           ? '<span class="time-date">' + escapeHtml(item.date.slice(5).replace("-", "/")) + '</span><span class="time-clock">' + escapeHtml(item.time) + '</span>'
           : escapeHtml(item.time);
+        var todosHtml = item.todos.length ? item.todos.map(function (todo, todoIndex) {
+          return '<button type="button" class="todo' + (todo.done ? ' done' : '') + '" data-item="' + itemIndex + '" data-todo="' + todoIndex + '">' +
+            '<span class="todo-mark">' + (todo.done ? '✓' : '□') + '</span>' + escapeHtml(todo.text) + '</button>';
+        }).join("") : '<span class="todo">暂无具体安排</span>';
         return '<article class="item' + (current ? ' current' : '') + '">' +
           '<div class="time">' + timeHtml + '</div>' +
-          '<div class="content"><div class="title">' + escapeHtml(item.title) + '</div>' +
-          (item.note ? '<div class="meta">' + escapeHtml(item.note) + '</div>' : '') + '</div></article>';
+          '<div class="goal"><div class="title">' + escapeHtml(item.title) + '</div></div>' +
+          '<div class="tasks">' + todosHtml + '</div></article>';
       }
       function weekRange(date) {
         var day = date.getDay() || 7;
@@ -293,7 +338,7 @@
         for (var itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
           if (items[itemIndex].date + items[itemIndex].time >= today + timeNow) { nextItem = items[itemIndex]; break; }
         }
-        var html = "";
+        var html = '<div class="schedule-head"><span class="head-time">时间</span><span class="head-goal">主要内容</span><span>具体安排</span></div>';
         var lastDate = "";
         visible.forEach(function (item) {
           if (view === "week" && item.date !== lastDate) {
@@ -304,9 +349,9 @@
           }
           html += itemMarkup(item, item.date === today && item.time >= timeNow && !visible.some(function (candidate) {
             return candidate.date === today && candidate.time >= timeNow && candidate.time < item.time;
-          }), view === "week");
+          }), view === "week", items.indexOf(item));
         });
-        elements.schedule.innerHTML = html || '<div class="empty">暂无日程，点击“编辑日程”添加。</div>';
+        elements.schedule.innerHTML = visible.length ? html : '<div class="empty">暂无日程，点击“编辑日程”添加。</div>';
         elements.count.textContent = view === "today" ? "今日 " + visible.length + " 项" : "本周 " + visible.length + " 项";
         elements.next.textContent = nextItem ? "下一项：" + nextItem.date.slice(5).replace("-", "/") + " " + nextItem.time : "本周已完成";
         elements.updated.textContent = "更新于 " + pad(now.getHours()) + ":" + pad(now.getMinutes());
@@ -385,6 +430,17 @@
         selectedDate = date;
         renderCalendar();
       };
+      elements.schedule.onclick = function (event) {
+        var target = event.target;
+        if (target.getAttribute("data-item") === null && target.parentNode) target = target.parentNode;
+        var itemIndex = target.getAttribute("data-item");
+        var todoIndex = target.getAttribute("data-todo");
+        if (itemIndex === null || todoIndex === null) return;
+        var items = getItems();
+        items[Number(itemIndex)].todos[Number(todoIndex)].done = !items[Number(itemIndex)].todos[Number(todoIndex)].done;
+        saveItems(items);
+        render();
+      };
       elements.savedList.onclick = function (event) {
         var index = event.target.getAttribute("data-delete");
         if (index === null) return;
@@ -401,7 +457,10 @@
         var task = elements.taskInput.value.trim();
         if (!date || !time || !goal) { elements.error.textContent = "请选择日期和时间，并填写主要目标。"; return; }
         var items = getItems();
-        items.push({ date: date, time: time, title: goal, note: task });
+        var todos = task ? task.split(/\r?\n/).filter(function (line) { return line.trim(); }).map(function (line) {
+          return { text: line.trim(), done: false };
+        }) : [];
+        items.push({ date: date, time: time, title: goal, note: task, todos: todos });
         saveItems(items);
         elements.goalInput.value = "";
         elements.taskInput.value = "";
@@ -411,7 +470,9 @@
       };
 
       fillTimeOptions();
+      applyRotation();
       render();
+      window.onresize = applyRotation;
       window.setInterval(updateClock, 60000);
     }());
   </script>
