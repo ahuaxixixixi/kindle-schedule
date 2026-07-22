@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Kindle 日程</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { background: #fff; color: #000; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+      background: #fff;
+      color: #000;
+      line-height: 1.35;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { background: #fff; border: 2px solid #000; border-radius: 0; }
+    .page { width: 100%; max-width: 820px; margin: 0 auto; padding: 18px; }
+    .topbar {
+      display: table;
+      width: 100%;
+      padding-bottom: 14px;
+      border-bottom: 4px solid #000;
+    }
+    .topbar > div { display: table-cell; vertical-align: bottom; }
+    .topbar > div:last-child { text-align: right; }
+    .date { font-size: 34px; font-weight: 700; letter-spacing: .02em; }
+    .weekday { margin-top: 2px; font-size: 20px; }
+    .clock { font-size: 30px; font-weight: 700; white-space: nowrap; }
+    .toolbar { margin: 14px 0; }
+    .toolbar button { min-height: 42px; padding: 6px 14px; font-size: 18px; font-weight: 700; }
+    .toolbar button.active { background: #000; color: #fff; }
+    .toolbar .right { float: right; }
+    .summary {
+      overflow: hidden;
+      margin: 10px 0 12px;
+      font-size: 17px;
+    }
+    .summary span:last-child { float: right; }
+    .schedule { border-top: 2px solid #000; }
+    .item {
+      display: table;
+      width: 100%;
+      min-height: 70px;
+      border-bottom: 2px solid #000;
+    }
+    .item.current { border: 4px solid #000; margin-top: -2px; }
+    .time {
+      display: table-cell;
+      width: 92px;
+      text-align: center;
+      vertical-align: middle;
+      padding: 10px 8px;
+      border-right: 2px solid #000;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .content { display: table-cell; vertical-align: middle; padding: 10px 14px; }
+    .title { font-size: 24px; font-weight: 700; }
+    .meta { margin-top: 3px; font-size: 16px; }
+    .empty { padding: 45px 12px; text-align: center; font-size: 22px; border-bottom: 2px solid #000; }
+    .week-day { margin: 20px 0 8px; padding-bottom: 5px; border-bottom: 4px solid #000; font-size: 24px; font-weight: 700; }
+    .footer {
+      overflow: hidden;
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid #000;
+      font-size: 14px;
+    }
+    .footer span:last-child { float: right; }
+    .editor-panel { display: none; margin-top: 16px; padding: 14px; border: 4px solid #000; background: #fff; }
+    .editor-panel.open { display: block; }
+    .editor-panel h2 { margin: 0 0 10px; font-size: 25px; }
+    .field { display: block; margin: 12px 0; font-weight: 700; }
+    .field input, .field textarea { width: 100%; min-height: 48px; padding: 9px; border: 2px solid #000; border-radius: 0; background: #fff; }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .calendar-head { display: table; width: 100%; margin-bottom: 8px; }
+    .calendar-head button, .calendar-head strong { display: table-cell; width: 33%; text-align: center; vertical-align: middle; }
+    .calendar-head button { min-height: 40px; padding: 5px; }
+    .calendar { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .calendar th { padding: 5px 0; border-bottom: 2px solid #000; }
+    .calendar td { height: 42px; padding: 0; border: 1px solid #000; text-align: center; }
+    .calendar button { width: 100%; height: 100%; border: 0; padding: 0; }
+    .calendar button.selected { background: #000; color: #fff; }
+    .time-row { display: table; width: 100%; }
+    .time-row select, .time-row span { display: table-cell; min-height: 48px; padding: 8px; border: 2px solid #000; background: #fff; font: inherit; }
+    .time-row span { width: 40px; border: 0; text-align: center; }
+    .saved-title { margin: 18px 0 6px; padding-top: 12px; border-top: 3px solid #000; font-size: 20px; font-weight: 700; }
+    .saved-list { max-height: 230px; overflow-y: auto; border-top: 1px solid #000; }
+    .saved-item { display: table; width: 100%; padding: 9px 0; border-bottom: 1px solid #000; }
+    .saved-item strong, .saved-item span, .saved-item button { display: table-cell; vertical-align: middle; }
+    .saved-item strong { width: 120px; }
+    .saved-item button { width: 70px; }
+    .saved-item button { min-height: 36px; padding: 4px 10px; font-weight: 700; }
+    .dialog-actions { margin-top: 10px; text-align: right; }
+    .dialog-actions button { min-height: 40px; padding: 6px 14px; font-weight: 700; }
+    .error { min-height: 1.4em; margin-top: 7px; font-weight: 700; }
+    @media (max-width: 520px) {
+      .page { padding: 12px; }
+      .date { font-size: 28px; }
+      .weekday { font-size: 17px; }
+      .clock { font-size: 24px; }
+      .toolbar .right { float: none; }
+      .toolbar button { min-width: 88px; margin-top: 5px; }
+      .summary { font-size: 15px; }
+      .time { width: 78px; }
+      .time { font-size: 19px; }
+      .title { font-size: 21px; }
+      .meta { font-size: 14px; }
+      .footer { display: block; }
+      .saved-item strong { width: 90px; }
+    }
+    @media print {
+      .toolbar { display: none; }
+      .page { max-width: none; padding: 0; }
+      .editor-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <div class="date" id="dateLabel"></div>
+        <div class="weekday" id="weekdayLabel"></div>
+      </div>
+      <div class="clock" id="clockLabel"></div>
+    </header>
+
+    <nav class="toolbar" aria-label="日程视图">
+      <button id="todayButton" class="active" type="button">今天</button>
+      <button id="weekButton" type="button">本周</button>
+      <span class="right"><button id="editButton" type="button">编辑日程</button>
+      <button id="refreshButton" type="button">刷新</button></span>
+    </nav>
+
+    <div class="summary">
+      <span id="countLabel"></span>
+      <span id="nextLabel"></span>
+    </div>
+
+    <section id="schedule" class="schedule" aria-live="polite"></section>
+
+    <footer class="footer">
+      <span>Kindle 日程板</span>
+      <span id="updatedLabel"></span>
+    </footer>
+  </main>
+
+  <section id="editorPanel" class="editor-panel">
+    <h2>添加日程</h2>
+      <div class="field">日期：<span id="selectedDateLabel"></span></div>
+      <div class="calendar-head">
+        <button id="prevMonthButton" type="button">上月</button>
+        <strong id="calendarTitle"></strong>
+        <button id="nextMonthButton" type="button">下月</button>
+      </div>
+      <table class="calendar">
+        <thead><tr><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th><th>日</th></tr></thead>
+        <tbody id="calendarBody"></tbody>
+      </table>
+      <label class="field">时间
+        <span class="time-row"><select id="hourInput"></select><span>时</span><select id="minuteInput"></select><span>分</span></span>
+      </label>
+      <label class="field">主要目标
+        <input id="goalInput" type="text" placeholder="例如：完成论文初稿" required>
+      </label>
+      <label class="field">具体任务
+        <textarea id="taskInput" placeholder="写下需要完成的具体事项"></textarea>
+      </label>
+    <div id="editorError" class="error" role="alert"></div>
+    <div class="saved-title">已有日程</div>
+    <div id="savedList" class="saved-list"></div>
+    <div class="dialog-actions">
+      <button id="cancelButton" type="button">关闭</button>
+      <button id="saveButton" type="button">添加日程</button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "kindle-schedule-v2";
+      var OLD_STORAGE_KEY = "kindle-schedule-v1";
+      var view = "today";
+      var now = new Date();
+      var selectedDate = localDate(now);
+      var calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      var exampleDate = localDate(now);
+      var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      var defaultItems = [
+        { date: exampleDate, time: "09:00", title: "阅读与整理", note: "处理今日重点材料" },
+        { date: exampleDate, time: "11:00", title: "项目讨论", note: "准备三个核心问题" },
+        { date: exampleDate, time: "15:00", title: "集中写作", note: "完成今日主要任务" },
+        { date: exampleDate, time: "19:30", title: "运动与复盘", note: "回顾今天，安排明天" },
+        { date: localDate(tomorrow), time: "10:00", title: "明日任务", note: "在编辑页面替换示例日程" }
+      ];
+
+      var elements = {
+        date: document.getElementById("dateLabel"),
+        weekday: document.getElementById("weekdayLabel"),
+        clock: document.getElementById("clockLabel"),
+        schedule: document.getElementById("schedule"),
+        count: document.getElementById("countLabel"),
+        next: document.getElementById("nextLabel"),
+        updated: document.getElementById("updatedLabel"),
+        todayButton: document.getElementById("todayButton"),
+        weekButton: document.getElementById("weekButton"),
+        editButton: document.getElementById("editButton"),
+        refreshButton: document.getElementById("refreshButton"),
+        editorPanel: document.getElementById("editorPanel"),
+        selectedDateLabel: document.getElementById("selectedDateLabel"),
+        calendarTitle: document.getElementById("calendarTitle"),
+        calendarBody: document.getElementById("calendarBody"),
+        prevMonthButton: document.getElementById("prevMonthButton"),
+        nextMonthButton: document.getElementById("nextMonthButton"),
+        hourInput: document.getElementById("hourInput"),
+        minuteInput: document.getElementById("minuteInput"),
+        goalInput: document.getElementById("goalInput"),
+        taskInput: document.getElementById("taskInput"),
+        savedList: document.getElementById("savedList"),
+        error: document.getElementById("editorError"),
+        cancelButton: document.getElementById("cancelButton"),
+        saveButton: document.getElementById("saveButton")
+      };
+
+      function pad(number) { return number < 10 ? "0" + number : String(number); }
+      function localDate(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
+      function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, function (character) {
+          return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[character];
+        });
+      }
+      function parseOldSource(source) {
+        var items = [];
+        source.split(/\r?\n/).forEach(function (line, index) {
+          if (!line.trim()) return;
+          var parts = line.split("|").map(function (part) { return part.trim(); });
+          if (parts.length < 3) return;
+          items.push({ date: parts[0], time: parts[1], title: parts[2], note: parts.slice(3).join(" | ") });
+        });
+        return items;
+      }
+      function getItems() {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          try { return JSON.parse(saved); } catch (error) { return []; }
+        }
+        var oldSaved = localStorage.getItem(OLD_STORAGE_KEY);
+        var items = oldSaved ? parseOldSource(oldSaved) : defaultItems;
+        saveItems(items);
+        return items;
+      }
+      function saveItems(items) {
+        items.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      }
+      function itemMarkup(item, current) {
+        return '<article class="item' + (current ? ' current' : '') + '">' +
+          '<div class="time">' + escapeHtml(item.time) + '</div>' +
+          '<div class="content"><div class="title">' + escapeHtml(item.title) + '</div>' +
+          (item.note ? '<div class="meta">' + escapeHtml(item.note) + '</div>' : '') + '</div></article>';
+      }
+      function weekRange(date) {
+        var day = date.getDay() || 7;
+        var start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - day + 1);
+        var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+        return { start: localDate(start), end: localDate(end) };
+      }
+      function updateClock() {
+        now = new Date();
+        elements.date.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日";
+        elements.weekday.textContent = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][now.getDay()] + " · " + now.getFullYear();
+        elements.clock.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+      }
+      function render() {
+        updateClock();
+        var items = getItems();
+        var today = localDate(now);
+        var timeNow = pad(now.getHours()) + ":" + pad(now.getMinutes());
+        var range = weekRange(now);
+        var visible = items.filter(function (item) {
+          return view === "today" ? item.date === today : item.date >= range.start && item.date <= range.end;
+        });
+        var nextItem = null;
+        for (var itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+          if (items[itemIndex].date + items[itemIndex].time >= today + timeNow) { nextItem = items[itemIndex]; break; }
+        }
+        var html = "";
+        var lastDate = "";
+        visible.forEach(function (item) {
+          if (view === "week" && item.date !== lastDate) {
+            var date = new Date(item.date + "T12:00:00");
+            html += '<div class="week-day">' + (date.getMonth() + 1) + "月" + date.getDate() + "日 · " + ["周日","周一","周二","周三","周四","周五","周六"][date.getDay()] + '</div>';
+            lastDate = item.date;
+          }
+          html += itemMarkup(item, item.date === today && item.time >= timeNow && !visible.some(function (candidate) {
+            return candidate.date === today && candidate.time >= timeNow && candidate.time < item.time;
+          }));
+        });
+        elements.schedule.innerHTML = html || '<div class="empty">暂无日程，点击“编辑日程”添加。</div>';
+        elements.count.textContent = view === "today" ? "今日 " + visible.length + " 项" : "本周 " + visible.length + " 项";
+        elements.next.textContent = nextItem ? "下一项：" + nextItem.date.slice(5).replace("-", "/") + " " + nextItem.time : "本周已完成";
+        elements.updated.textContent = "更新于 " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+        elements.todayButton.className = view === "today" ? "active" : "";
+        elements.weekButton.className = view === "week" ? "active" : "";
+      }
+      function fillTimeOptions() {
+        var hours = "";
+        var minutes = "";
+        var index;
+        for (index = 0; index < 24; index += 1) hours += '<option value="' + pad(index) + '">' + pad(index) + '</option>';
+        for (index = 0; index < 60; index += 5) minutes += '<option value="' + pad(index) + '">' + pad(index) + '</option>';
+        elements.hourInput.innerHTML = hours;
+        elements.minuteInput.innerHTML = minutes;
+      }
+      function renderCalendar() {
+        var year = calendarDate.getFullYear();
+        var month = calendarDate.getMonth();
+        var firstDay = new Date(year, month, 1).getDay();
+        var offset = firstDay === 0 ? 6 : firstDay - 1;
+        var dayCount = new Date(year, month + 1, 0).getDate();
+        var html = "<tr>";
+        var cell;
+        var day;
+        for (cell = 0; cell < offset; cell += 1) html += "<td></td>";
+        for (day = 1; day <= dayCount; day += 1) {
+          if ((offset + day - 1) % 7 === 0 && day !== 1) html += "</tr><tr>";
+          var value = year + "-" + pad(month + 1) + "-" + pad(day);
+          html += '<td><button type="button" data-date="' + value + '" class="' + (value === selectedDate ? "selected" : "") + '">' + day + '</button></td>';
+        }
+        for (cell = offset + dayCount; cell % 7 !== 0; cell += 1) html += "<td></td>";
+        elements.calendarBody.innerHTML = html + "</tr>";
+        elements.calendarTitle.innerHTML = year + "年" + (month + 1) + "月";
+        elements.selectedDateLabel.innerHTML = selectedDate;
+      }
+      function openEditor() {
+        selectedDate = localDate(now);
+        calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        elements.hourInput.value = pad(now.getHours());
+        elements.minuteInput.value = pad(Math.floor(now.getMinutes() / 5) * 5);
+        elements.goalInput.value = "";
+        elements.taskInput.value = "";
+        elements.error.textContent = "";
+        renderCalendar();
+        renderSavedList();
+        elements.editorPanel.className = "editor-panel open";
+        window.scrollTo(0, document.body.scrollHeight);
+      }
+      function renderSavedList() {
+        var items = getItems();
+        elements.savedList.innerHTML = items.length ? items.map(function (item, index) {
+          return '<div class="saved-item"><strong>' + escapeHtml(item.date.slice(5) + " " + item.time) + '</strong>' +
+            '<span>' + escapeHtml(item.title) + '</span><button type="button" data-delete="' + index + '">删除</button></div>';
+        }).join("") : '<div class="empty">还没有日程</div>';
+      }
+      function closeEditor() {
+        elements.editorPanel.className = "editor-panel";
+      }
+
+      elements.todayButton.onclick = function () { view = "today"; render(); };
+      elements.weekButton.onclick = function () { view = "week"; render(); };
+      elements.refreshButton.onclick = render;
+      elements.editButton.onclick = openEditor;
+      elements.cancelButton.onclick = closeEditor;
+      elements.prevMonthButton.onclick = function () {
+        calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
+        renderCalendar();
+      };
+      elements.nextMonthButton.onclick = function () {
+        calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1);
+        renderCalendar();
+      };
+      elements.calendarBody.onclick = function (event) {
+        var date = event.target.getAttribute("data-date");
+        if (!date) return;
+        selectedDate = date;
+        renderCalendar();
+      };
+      elements.savedList.onclick = function (event) {
+        var index = event.target.getAttribute("data-delete");
+        if (index === null) return;
+        var items = getItems();
+        items.splice(Number(index), 1);
+        saveItems(items);
+        renderSavedList();
+        render();
+      };
+      elements.saveButton.onclick = function () {
+        var date = selectedDate;
+        var time = elements.hourInput.value + ":" + elements.minuteInput.value;
+        var goal = elements.goalInput.value.trim();
+        var task = elements.taskInput.value.trim();
+        if (!date || !time || !goal) { elements.error.textContent = "请选择日期和时间，并填写主要目标。"; return; }
+        var items = getItems();
+        items.push({ date: date, time: time, title: goal, note: task });
+        saveItems(items);
+        elements.goalInput.value = "";
+        elements.taskInput.value = "";
+        elements.error.textContent = "已添加。";
+        renderSavedList();
+        render();
+      };
+
+      fillTimeOptions();
+      render();
+      window.setInterval(updateClock, 60000);
+    }());
+  </script>
+</body>
+</html>
