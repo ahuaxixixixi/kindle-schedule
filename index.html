@@ -14,17 +14,6 @@
       background: #fff;
       color: #000;
       line-height: 1.35;
-      overflow: hidden;
-    }
-    .rotate-root {
-      position: absolute;
-      top: 0;
-      background: #fff;
-      -webkit-transform: rotate(90deg);
-      transform: rotate(90deg);
-      -webkit-transform-origin: 0 0;
-      transform-origin: 0 0;
-      overflow-y: auto;
     }
     button, input, textarea { font: inherit; color: inherit; }
     button { background: #fff; border: 2px solid #000; border-radius: 0; }
@@ -37,21 +26,21 @@
     }
     .topbar > div { display: table-cell; vertical-align: bottom; }
     .topbar > div:last-child { text-align: right; }
-    .date { font-size: 44px; font-weight: 700; letter-spacing: .02em; }
-    .weekday { margin-top: 2px; font-size: 25px; }
-    .clock { font-size: 42px; font-weight: 700; white-space: nowrap; }
+    .date { font-size: 52px; font-weight: 700; letter-spacing: .02em; }
+    .weekday { margin-top: 2px; font-size: 29px; }
+    .clock { font-size: 50px; font-weight: 700; white-space: nowrap; }
     .toolbar { margin: 14px 0; }
-    .toolbar button { min-height: 50px; padding: 7px 18px; font-size: 22px; font-weight: 700; }
+    .toolbar button { min-height: 56px; padding: 8px 20px; font-size: 26px; font-weight: 700; }
     .toolbar button.active { background: #000; color: #fff; }
     .toolbar .right { float: right; }
     .summary {
       overflow: hidden;
       margin: 10px 0 12px;
-      font-size: 21px;
+      font-size: 25px;
     }
     .summary span:last-child { float: right; }
     .schedule { border-top: 3px solid #000; }
-    .schedule-head { display: table; width: 100%; border-bottom: 3px solid #000; font-size: 25px; font-weight: 700; }
+    .schedule-head { display: table; width: 100%; border-bottom: 3px solid #000; font-size: 30px; font-weight: 700; }
     .schedule-head span { display: table-cell; padding: 8px 12px; text-align: center; border-right: 2px solid #000; }
     .schedule-head span:last-child { border-right: 0; }
     .schedule-head .head-time { width: 17%; }
@@ -70,15 +59,15 @@
       vertical-align: middle;
       padding: 10px 8px;
       border-right: 2px solid #000;
-      font-size: 34px;
+      font-size: 40px;
       font-weight: 700;
     }
-    .time-date { display: block; margin-bottom: 3px; font-size: 19px; }
+    .time-date { display: block; margin-bottom: 3px; font-size: 24px; }
     .time-clock { display: block; }
     .goal { display: table-cell; width: 31%; vertical-align: middle; padding: 12px 16px; border-right: 2px solid #000; }
     .tasks { display: table-cell; vertical-align: middle; padding: 8px 14px; }
-    .title { font-size: 34px; font-weight: 700; }
-    .todo { display: block; width: 100%; min-height: 42px; padding: 4px 2px; border: 0; text-align: left; font-size: 27px; background: #fff; }
+    .title { font-size: 40px; font-weight: 700; }
+    .todo { display: block; width: 100%; min-height: 48px; padding: 5px 2px; border: 0; text-align: left; font-size: 32px; background: #fff; }
     .todo.done { text-decoration: line-through; }
     .todo-mark { display: inline-block; width: 34px; font-weight: 700; }
     .empty { padding: 45px 12px; text-align: center; font-size: 27px; border-bottom: 2px solid #000; }
@@ -120,17 +109,17 @@
     .error { min-height: 1.4em; margin-top: 7px; font-weight: 700; }
     @media (max-width: 700px) {
       .page { padding: 12px; }
-      .date { font-size: 32px; }
-      .weekday { font-size: 19px; }
-      .clock { font-size: 28px; }
+      .date { font-size: 40px; }
+      .weekday { font-size: 23px; }
+      .clock { font-size: 36px; }
       .toolbar .right { float: none; }
       .toolbar button { min-width: 88px; margin-top: 5px; }
-      .summary { font-size: 17px; }
+      .summary { font-size: 21px; }
       .time { width: 78px; }
-      .time { font-size: 27px; }
-      .time-date { font-size: 16px; }
-      .title { font-size: 27px; }
-      .todo { font-size: 22px; }
+      .time { font-size: 31px; }
+      .time-date { font-size: 20px; }
+      .title { font-size: 32px; }
+      .todo { font-size: 27px; }
       .footer { display: block; }
       .saved-item strong { width: 90px; }
     }
@@ -142,7 +131,6 @@
   </style>
 </head>
 <body>
-  <div id="rotateRoot" class="rotate-root">
   <main class="page">
     <header class="topbar">
       <div>
@@ -201,7 +189,6 @@
       <button id="saveButton" type="button">添加日程</button>
     </div>
   </section>
-  </div>
 
   <script>
     (function () {
@@ -248,15 +235,6 @@
         cancelButton: document.getElementById("cancelButton"),
         saveButton: document.getElementById("saveButton")
       };
-
-      function applyRotation() {
-        var root = document.getElementById("rotateRoot");
-        var screenWidth = window.innerWidth || document.documentElement.clientWidth;
-        var screenHeight = window.innerHeight || document.documentElement.clientHeight;
-        root.style.left = screenWidth + "px";
-        root.style.width = screenHeight + "px";
-        root.style.height = screenWidth + "px";
-      }
 
       function pad(number) { return number < 10 ? "0" + number : String(number); }
       function localDate(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
@@ -470,9 +448,7 @@
       };
 
       fillTimeOptions();
-      applyRotation();
       render();
-      window.onresize = applyRotation;
       window.setInterval(updateClock, 60000);
     }());
   </script>
